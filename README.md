@@ -1,44 +1,44 @@
-# Patio de contenedores — Pilas (LIFO)
+# Container Yard — Stacks (LIFO)
 
-Caso de estudio de la vida real para la estructura de datos **pila**, con backend en
-Python y frontend en HTML + Tailwind.
+A real-world case study for the **stack** data structure, with a Python backend and an
+HTML + Tailwind frontend.
 
-## El caso
+## The case
 
-En un puerto los contenedores se apilan en bahías. Para sacar uno que quedó enterrado
-hay que remover físicamente los que tiene encima y reubicarlos en otra bahía: esos
-movimientos extra se llaman **re-manipuleos** y son el costo real de la operación
-portuaria.
+In a port, containers are piled up in bays. To pull out one that ended up buried, the
+ones sitting on top have to be physically removed and relocated to another bay. Those
+extra moves are called **rehandles**, and they are the real cost of yard operations.
 
-La pila acá no es una metáfora, es la física del patio: **lo último que entra es lo
-primero que puede salir**. Por eso la estructura correcta es una pila y no una cola.
+The stack is not a metaphor here, it is the physics of the yard: **the last container
+in is the first one that can come out**. That is why the right structure is a stack and
+not a queue.
 
-## Cómo correrlo
+## Running it
 
 ```bash
-python3 servidor.py
+python3 server.py
 ```
 
-Y abrir <http://localhost:8000>. Solo usa la librería estándar de Python, no hay nada
-que instalar.
+Then open <http://localhost:8000>. It uses the Python standard library only, so there
+is nothing to install.
 
-## Qué demuestra
+## What it demonstrates
 
-| Se despacha | Movimientos | Re-manipuleos |
+| Container dispatched | Moves | Rehandles |
 |---|---|---|
-| el contenedor del **tope** | 1 | 0 |
-| el contenedor del **fondo** | 4 | 3 |
+| the one on **top** | 1 | 0 |
+| the one at the **bottom** | 4 | 3 |
 
-Mismo patio y misma orden: el costo lo decide la posición dentro de la pila.
+Same yard, same command: the cost is decided by the position inside the stack.
 
-## Estructura
+## Structure
 
-- `patio.py` — la estructura de datos y la lógica
-  - `Pila`: `push`, `pop`, `peek`, `esta_vacia`, `esta_llena`, `__len__`. La lista
-    interna está encapsulada, nadie la indexa desde afuera.
-  - `Patio.despachar()`: destapa con `pop`, reubica con `push` y cuenta re-manipuleos.
-    Verifica que haya espacio **antes** de hacer `pop`, para que ningún contenedor
-    quede en el aire si el patio está lleno.
-- `servidor.py` — API JSON con `http.server` (`/api/estado`, `/api/descargar`,
-  `/api/despachar`, `/api/reiniciar`)
-- `index.html` — interfaz con Tailwind y JavaScript
+- `yard.py` — the data structure and the logic
+  - `Stack`: `push`, `pop`, `peek`, `is_empty`, `is_full`, `__len__`. The inner list is
+    encapsulated, nothing outside the class indexes into it.
+  - `Yard.dispatch()`: digs the container out with `pop`, relocates with `push` and
+    counts rehandles. It checks for free space **before** popping, so no container is
+    left hanging in mid-air when the yard is full.
+- `server.py` — JSON API built on `http.server` (`/api/state`, `/api/unload`,
+  `/api/dispatch`, `/api/reset`)
+- `index.html` — Tailwind and JavaScript interface
