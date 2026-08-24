@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patio de contenedores · Pilas (LIFO)</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased">
+
+<div class="max-w-6xl mx-auto px-6 py-10">
+
+  <header class="flex flex-wrap items-end justify-between gap-6 mb-8">
+    <div>
+      <h1 class="text-3xl font-bold tracking-tight">Patio de contenedores</h1>
+      <p class="text-slate-400 mt-1">
+        Estructura de datos: <span class="text-slate-200 font-semibold">pila (LIFO)</span>.
+        Para sacar uno enterrado hay que remover los de encima: eso es un re-manipuleo.
+      </p>
+    </div>
+    <div class="flex gap-3">
+      <div class="rounded-xl bg-slate-900 ring-1 ring-slate-800 px-5 py-3 text-center">
+        <div class="text-xs uppercase tracking-wider text-slate-500">Movimientos</div>
+        <div id="movimientos" class="text-2xl font-bold">0</div>
+      </div>
+      <div class="rounded-xl bg-slate-900 ring-1 ring-amber-500/30 px-5 py-3 text-center">
+        <div class="text-xs uppercase tracking-wider text-amber-500/80">Re-manipuleos</div>
+        <div id="remanipuleos" class="text-2xl font-bold text-amber-400">0</div>
+      </div>
+    </div>
+  </header>
+
+  <section id="patio" class="grid grid-cols-2 md:grid-cols-4 gap-5 mb-8"></section>
+
+  <section class="rounded-2xl bg-slate-900 ring-1 ring-slate-800 p-5 mb-8">
+    <div class="flex flex-wrap items-end gap-3">
+      <label class="flex flex-col gap-1">
+        <span class="text-xs uppercase tracking-wider text-slate-500">Código</span>
+        <input id="codigo" placeholder="MSKU001" autocomplete="off"
+          class="w-40 rounded-lg bg-slate-950 ring-1 ring-slate-700 px-3 py-2
+                 placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-sky-500">
+      </label>
+      <label class="flex flex-col gap-1">
+        <span class="text-xs uppercase tracking-wider text-slate-500">Bahía</span>
+        <select id="bahia" class="rounded-lg bg-slate-950 ring-1 ring-slate-700 px-3 py-2
+                 focus:outline-none focus:ring-2 focus:ring-sky-500">
+          <option>1</option><option>2</option><option>3</option><option>4</option>
+        </select>
+      </label>
+      <label class="flex flex-col gap-1">
+        <span class="text-xs uppercase tracking-wider text-slate-500">Destino</span>
+        <select id="destino" class="rounded-lg bg-slate-950 ring-1 ring-slate-700 px-3 py-2
+                 focus:outline-none focus:ring-2 focus:ring-sky-500">
+          <option>Cartagena</option><option>Rotterdam</option>
+          <option>Shanghai</option><option>Panama</option>
+        </select>
+      </label>
+
+      <button data-accion="descargar"
+        class="rounded-lg bg-sky-600 hover:bg-sky-500 active:scale-95 transition
+               px-5 py-2 font-semibold">Descargar ↓</button>
+      <button data-accion="despachar"
+        class="rounded-lg bg-emerald-600 hover:bg-emerald-500 active:scale-95 transition
+               px-5 py-2 font-semibold">Despachar ↑</button>
+      <button data-accion="reiniciar"
+        class="rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 transition
+               px-5 py-2 font-semibold ml-auto">Reiniciar</button>
+    </div>
+    <p class="text-xs text-slate-500 mt-3">
+      Descargar sin código genera uno automático · Despachar necesita el código exacto
+    </p>
+  </section>
+
+  <section>
+    <h2 class="text-xs uppercase tracking-wider text-slate-500 mb-2">Bitácora de operaciones</h2>
+    <pre id="bitacora" class="h-48 overflow-y-auto rounded-2xl bg-black ring-1 ring-slate-800
+         p-4 text-sm leading-relaxed text-slate-300 whitespace-pre-wrap"></pre>
+  </section>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+// Pinta el patio entero desde el estado que manda Python.
+// Cada bahia se dibuja al reves (tope arriba) porque el arreglo viene de abajo hacia arriba.
+function pintar(estado) {
+  $("movimientos").textContent = estado.movimientos;
+  $("remanipuleos").textContent = estado.remanipuleos;
+
+  $("patio").innerHTML = estado.bahias.map((bahia, i) => {
+    const cajas = [...bahia].reverse().map((c, pos) => `
+      <div class="rounded-lg px-3 py-2 text-white shadow-lg transition
+                  ${pos === 0 ? "ring-2 ring-white/70" : "ring-1 ring-black/30"}"
+           style="background:${c.color}">
+        <div class="font-bold text-sm">${c.codigo}</div>
+        <div class="text-[11px] opacity-80">${c.destino}</div>
+      </div>`).join("");
+
+    const vacios = "<div class='rounded-lg border border-dashed border-slate-800 h-[52px]'></div>"
+      .repeat(estado.alturaMax - bahia.length);
+
+    return `
+      <div class="rounded-2xl bg-slate-900 ring-1 ring-slate-800 p-3 flex flex-col gap-2">
+        <div class="flex flex-col gap-2 justify-end min-h-[300px]">${vacios}${cajas}</div>
+        <div class="border-t-4 border-slate-600 pt-2 text-center">
+          <div class="font-semibold">Bahía ${i + 1}</div>
+          <div class="text-xs text-slate-500">${bahia.length}/${estado.alturaMax}
+            ${bahia.length ? "· tope: " + bahia[bahia.length - 1].codigo : "· vacía"}</div>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+function registrar(lineas, esError = false) {
+  const color = esError ? "text-rose-400" : "text-slate-300";
+  const texto = lineas.map(l =>
+    `<span class="${l.startsWith("re-manipuleo") ? "text-amber-400" : color}">${l}</span>`
+  ).join("\n");
+  $("bitacora").innerHTML += texto + "\n";
+  $("bitacora").scrollTop = $("bitacora").scrollHeight;
+}
+
+async function ejecutar(accion) {
+  const cuerpo = {
+    codigo: $("codigo").value,
+    bahia: $("bahia").value,
+    destino: $("destino").value,
+  };
+  const r = await fetch(`/api/${accion}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(cuerpo),
+  });
+  const data = await r.json();
+
+  if (data.estado) pintar(data.estado);
+  if (data.ok) {
+    $("codigo").value = "";
+    const costo = accion === "despachar" ? data.bitacora.length - 1 : null;
+    registrar(data.bitacora);
+    if (costo !== null) registrar([`   costo: ${costo} re-manipuleo(s)`, ""]);
+  } else {
+    registrar(["error: " + data.error], true);
+  }
+}
+
+document.querySelectorAll("[data-accion]").forEach(b =>
+  b.addEventListener("click", () => ejecutar(b.dataset.accion)));
+$("codigo").addEventListener("keydown", e => { if (e.key === "Enter") ejecutar("despachar"); });
+
+fetch("/api/estado").then(r => r.json()).then(d => {
+  pintar(d.estado);
+  registrar(["Patio listo. Despacha uno del tope y uno del fondo, y compara el costo.", ""]);
+});
+</script>
+</body>
+</html>
